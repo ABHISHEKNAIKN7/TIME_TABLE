@@ -1,0 +1,774 @@
+﻿<h2 class="sr-only">Interactive 21-day learning timetable with daily schedules, skills covered, and progress tracking</h2>
+
+<style>
+  :root {
+    --font-sans: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --shadow-soft: 0 10px 30px rgba(15, 23, 42, 0.08);
+    --shadow-hover: 0 14px 36px rgba(15, 23, 42, 0.12);
+    --surface-0: #f3f6fb;
+    --surface-1: #ffffff;
+    --surface-2: #f8fafc;
+    --text-strong: #0f172a;
+    --text-normal: #1e293b;
+    --text-muted: #64748b;
+    --border-soft: #d9e2ec;
+    --border-mid: #c6d4e1;
+    --accent: #0f766e;
+    --accent-soft: #dff7f4;
+    --success: #166534;
+    --success-soft: #e8f7ed;
+    --warning: #92400e;
+    --warning-soft: #fff3df;
+    --peace: #1d4ed8;
+    --peace-soft: #e7efff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    font-family: var(--font-sans);
+    color: var(--text-normal);
+    background:
+      radial-gradient(circle at 15% 10%, #d8f3ef 0%, transparent 30%),
+      radial-gradient(circle at 85% 0%, #e5eefc 0%, transparent 28%),
+      var(--surface-0);
+    padding: 26px 18px 32px;
+  }
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    background: var(--surface-1);
+    border: 1px solid var(--border-soft);
+    border-radius: 22px;
+    box-shadow: var(--shadow-soft);
+    padding: 1.25rem;
+  }
+  .header {
+    margin-bottom: 1.35rem;
+    padding: 1rem;
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-lg);
+    background: linear-gradient(135deg, #fcfdff 0%, #f7fbff 100%);
+  }
+  .week-selector { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 1rem; }
+  .week-btn {
+    flex: 1;
+    min-width: 220px;
+    padding: 12px 14px;
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-md);
+    background: var(--surface-1);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-normal);
+  }
+  .week-btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .week-btn.active { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+  .day-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 14px;
+    margin-bottom: 1.5rem;
+  }
+  .day-card {
+    background: var(--surface-1);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-lg);
+    padding: 1rem 1.1rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .day-card:hover {
+    border-color: var(--border-mid);
+    box-shadow: var(--shadow-hover);
+    transform: translateY(-2px);
+  }
+  .day-card.completed { border-color: #9ddab5; background: #f5fcf7; }
+  .day-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .day-title { font-size: 15px; font-weight: 700; color: var(--text-strong); }
+  .day-badge {
+    font-size: 11px;
+    padding: 4px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--border-soft);
+    background: var(--surface-2);
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+  .day-subtitle { font-size: 13px; color: var(--text-muted); margin-bottom: 12px; min-height: 2.2em; }
+  .skills-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .skill-tag {
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--border-soft);
+    background: var(--surface-2);
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+  .skill-tag.primary { background: var(--accent-soft); color: var(--accent); border-color: #b8e7e1; }
+  .skill-tag.dsa { background: var(--warning-soft); color: var(--warning); border-color: #f3d9ae; }
+  .skill-tag.project { background: var(--success-soft); color: var(--success); border-color: #bfe7cc; }
+  .skill-tag.peace { background: var(--peace-soft); color: var(--peace); border-color: #bfd3ff; }
+  .progress-section { margin-bottom: 1.15rem; }
+  .progress-bar {
+    height: 10px;
+    background: #ebf1f6;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 8px;
+    border: 1px solid #dbe7f1;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #0f766e 0%, #14b8a6 100%);
+    transition: width 0.35s ease;
+  }
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+  .stat-card {
+    background: var(--surface-1);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-soft);
+    padding: 0.95rem;
+    text-align: center;
+  }
+  .stat-value { font-size: 25px; font-weight: 700; color: var(--text-strong); margin-bottom: 2px; }
+  .stat-label { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+  .schedule-section {
+    display: none;
+    padding: 0.5rem 0.35rem 0.15rem;
+    animation: fadeIn 0.25s ease;
+  }
+  .schedule-section.active { display: block; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .schedule-header { font-size: 20px; font-weight: 700; margin-bottom: 1rem; color: var(--text-strong); }
+  .timeline {
+    position: relative;
+    padding-left: 90px;
+    border-left: 2px dashed #d6e2ec;
+    margin-left: 8px;
+  }
+  .timeline-item {
+    position: relative;
+    margin-bottom: 14px;
+    padding: 0 0 14px 14px;
+    border-bottom: 1px solid #ecf2f7;
+  }
+  .timeline-item::before {
+    content: "";
+    position: absolute;
+    left: -8px;
+    top: 4px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 3px #d7f4f0;
+  }
+  .timeline-item:last-child { border-bottom: none; }
+  .timeline-time {
+    position: absolute;
+    left: -90px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .timeline-content { font-size: 14px; font-weight: 600; color: var(--text-strong); margin-bottom: 3px; }
+  .timeline-description { font-size: 12px; color: var(--text-muted); }
+  .back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    margin-bottom: 1rem;
+    border: 1px solid var(--border-mid);
+    border-radius: 999px;
+    background: var(--surface-1);
+    color: var(--text-normal);
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    transition: all 0.2s ease;
+  }
+  .back-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .mark-complete-btn {
+    width: 100%;
+    padding: 11px;
+    margin-top: 1rem;
+    border: 1px solid #108577;
+    border-radius: var(--radius-md);
+    background: linear-gradient(180deg, #0f8a7b 0%, #0f766e 100%);
+    color: #ffffff;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 700;
+    transition: all 0.2s ease;
+  }
+  .mark-complete-btn:hover { filter: brightness(1.03); transform: translateY(-1px); }
+  .mark-complete-btn.completed { background: #a8b2bd; border-color: #a8b2bd; opacity: 0.9; cursor: default; }
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  @media (max-width: 700px) {
+    body { padding: 14px; }
+    .container { padding: 0.85rem; border-radius: 16px; }
+    .timeline { padding-left: 0; border-left: none; margin-left: 0; }
+    .timeline-item { padding-left: 0; }
+    .timeline-item::before { display: none; }
+    .timeline-time {
+      position: static;
+      display: inline-block;
+      margin-bottom: 4px;
+      font-size: 11px;
+    }
+    .week-btn { min-width: 100%; }
+  }
+</style>
+
+<div class="container">
+  <div class="header">
+    <div class="progress-section">
+      <div class="progress-bar">
+        <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+      </div>
+      <div style="font-size: 13px; color: var(--text-muted); text-align: center;">
+        <span id="progressText">0 of 21 days completed</span>
+      </div>
+    </div>
+    
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-value" id="daysCompleted">0</div>
+        <div class="stat-label">Days completed</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="skillsCovered">0</div>
+        <div class="stat-label">Skills covered</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="hoursLearning">0</div>
+        <div class="stat-label">Hours learning</div>
+      </div>
+    </div>
+  </div>
+  
+  <div id="mainView">
+    <div class="week-selector">
+      <button class="week-btn active" onclick="showWeek(1)">Week 1: Foundations</button>
+      <button class="week-btn" onclick="showWeek(2)">Week 2: Full Stack</button>
+      <button class="week-btn" onclick="showWeek(3)">Week 3: Interview Prep</button>
+    </div>
+    
+    <div id="week1" class="day-grid"></div>
+    <div id="week2" class="day-grid" style="display: none;"></div>
+    <div id="week3" class="day-grid" style="display: none;"></div>
+  </div>
+  
+  <div id="scheduleView" class="schedule-section"></div>
+</div>
+
+<script>
+const scheduleData = {
+  week1: [
+    {
+      day: 1,
+      title: "Programming Fundamentals",
+      skills: ["Python", "JavaScript", "SQL", "Git"],
+      schedule: [
+        { time: "5:30 AM", task: "Morning meditation", desc: "15 min peace of mind", type: "peace" },
+        { time: "6:00 AM", task: "DSA - Arrays", desc: "Basics, traversal, searching", type: "dsa" },
+        { time: "8:30 AM", task: "Python Basics", desc: "Variables, data types, loops, conditions", type: "primary" },
+        { time: "11:15 AM", task: "JavaScript Basics", desc: "Variables, let/const, loops, conditions", type: "primary" },
+        { time: "2:00 PM", task: "Project: Calculator", desc: "Build simple calculator in Python + JS", type: "project" },
+        { time: "4:30 PM", task: "SQL Fundamentals", desc: "SELECT, WHERE, basic queries + MySQL setup", type: "primary" },
+        { time: "6:30 PM", task: "Git Basics", desc: "init, add, commit, push", type: "primary" },
+        { time: "8:30 PM", task: "Aptitude", desc: "Number systems, percentages", type: "secondary" }
+      ]
+    },
+    {
+      day: 2,
+      title: "Arrays & Strings",
+      skills: ["Arrays", "Strings", "SQL JOINs", "GitHub"],
+      schedule: [
+        { time: "5:30 AM", task: "Yoga", desc: "20 min stretching", type: "peace" },
+        { time: "6:00 AM", task: "DSA - Arrays Deep", desc: "2-pointer, sliding window problems", type: "dsa" },
+        { time: "8:30 AM", task: "Python Lists", desc: "Lists, comprehensions, string methods", type: "primary" },
+        { time: "11:15 AM", task: "JS Arrays", desc: "Array methods, string methods, ES6", type: "primary" },
+        { time: "2:00 PM", task: "Project: String Tool", desc: "Palindrome & anagram checker", type: "project" },
+        { time: "4:30 PM", task: "SQL JOINs", desc: "INNER, LEFT, RIGHT, GROUP BY", type: "primary" },
+        { time: "6:30 PM", task: "GitHub", desc: "Create repo, README, push projects", type: "primary" },
+        { time: "8:30 PM", task: "Aptitude", desc: "Time & work, speed & distance", type: "secondary" }
+      ]
+    },
+    {
+      day: 3,
+      title: "Functions & Problem Solving",
+      skills: ["Functions", "Problem Solving", "Git Branching"],
+      schedule: [
+        { time: "5:30 AM", task: "Journaling", desc: "10 min reflection", type: "peace" },
+        { time: "6:00 AM", task: "DSA - Strings", desc: "Pattern matching, substrings", type: "dsa" },
+        { time: "8:30 AM", task: "Python Functions", desc: "Functions, lambda, decorators", type: "primary" },
+        { time: "11:15 AM", task: "JS Functions", desc: "Arrow functions, callbacks", type: "primary" },
+        { time: "2:00 PM", task: "Project: Todo Backend", desc: "Todo app backend logic in Python", type: "project" },
+        { time: "4:30 PM", task: "SQL Advanced", desc: "Subqueries, aggregate functions", type: "primary" },
+        { time: "6:30 PM", task: "Git Branching", desc: "Branching, merging, pull requests", type: "primary" },
+        { time: "8:30 PM", task: "GK", desc: "Current affairs, tech news", type: "secondary" }
+      ]
+    },
+    {
+      day: 4,
+      title: "OOP & Data Structures",
+      skills: ["OOP", "JSON", "MongoDB", "Linked Lists"],
+      schedule: [
+        { time: "5:30 AM", task: "Nature walk", desc: "30 min outdoor time", type: "peace" },
+        { time: "6:00 AM", task: "DSA - Linked Lists", desc: "Creation, traversal, reversal", type: "dsa" },
+        { time: "8:30 AM", task: "Python OOP", desc: "Classes, objects, inheritance", type: "primary" },
+        { time: "11:15 AM", task: "JS Objects", desc: "Objects, JSON, this keyword", type: "primary" },
+        { time: "2:00 PM", task: "Project: Library System", desc: "Library management with Python OOP", type: "project" },
+        { time: "4:30 PM", task: "MongoDB", desc: "Setup, CRUD operations, collections", type: "primary" },
+        { time: "6:30 PM", task: "JSON", desc: "Parsing, manipulation in Python & JS", type: "primary" },
+        { time: "8:30 PM", task: "Communication", desc: "Mock interview practice", type: "secondary" }
+      ]
+    },
+    {
+      day: 5,
+      title: "Stacks, Queues & APIs",
+      skills: ["Stacks", "APIs", "Node.js", "Express"],
+      schedule: [
+        { time: "5:30 AM", task: "Exercise", desc: "30 min sports/activity", type: "peace" },
+        { time: "6:00 AM", task: "DSA - Stacks", desc: "Implementation, problems", type: "dsa" },
+        { time: "8:30 AM", task: "Python Files", desc: "File handling, exceptions", type: "primary" },
+        { time: "11:15 AM", task: "JS Async", desc: "Promises, async/await, fetch", type: "primary" },
+        { time: "2:00 PM", task: "Project: Weather App", desc: "REST API consumption", type: "project" },
+        { time: "4:30 PM", task: "Node.js", desc: "Setup, modules, npm, basic server", type: "primary" },
+        { time: "6:30 PM", task: "APIs", desc: "REST principles, HTTP methods", type: "primary" },
+        { time: "8:30 PM", task: "Aptitude", desc: "Logical reasoning, puzzles", type: "secondary" }
+      ]
+    },
+    {
+      day: 6,
+      title: "Trees & Backend",
+      skills: ["Trees", "Django", "Express", "MySQL"],
+      schedule: [
+        { time: "5:30 AM", task: "Meditation", desc: "15 min mindfulness", type: "peace" },
+        { time: "6:00 AM", task: "DSA - Binary Trees", desc: "Traversals: inorder, preorder, postorder", type: "dsa" },
+        { time: "8:30 AM", task: "Django", desc: "Setup, MVT architecture, first app", type: "primary" },
+        { time: "11:15 AM", task: "Express.js", desc: "Setup, routing, middleware", type: "primary" },
+        { time: "2:00 PM", task: "Project: REST API", desc: "Simple REST API with Express", type: "project" },
+        { time: "4:30 PM", task: "MySQL", desc: "Advanced queries, indexing, normalization", type: "primary" },
+        { time: "6:30 PM", task: "MongoDB Advanced", desc: "Aggregation pipeline, indexing", type: "primary" },
+        { time: "8:30 PM", task: "Math", desc: "Probability, statistics basics", type: "secondary" }
+      ]
+    },
+    {
+      day: 7,
+      title: "Week 1 Revision & Mini Project",
+      skills: ["Full Stack", "Revision", "Portfolio"],
+      schedule: [
+        { time: "5:30 AM", task: "Relaxation", desc: "Light morning routine", type: "peace" },
+        { time: "6:00 AM", task: "DSA - Queue Review", desc: "Queue problems + revision", type: "dsa" },
+        { time: "8:30 AM", task: "Python Revision", desc: "Review all Week 1 concepts", type: "primary" },
+        { time: "11:15 AM", task: "JS Revision", desc: "Review all Week 1 concepts", type: "primary" },
+        { time: "2:00 PM", task: "Capstone: Todo App", desc: "Full stack: React + Node + MongoDB", type: "project" },
+        { time: "6:30 PM", task: "Portfolio Update", desc: "Add all projects to GitHub", type: "primary" },
+        { time: "8:30 PM", task: "SQL Practice", desc: "20 medium-level queries", type: "primary" },
+        { time: "Evening", task: "REST DAY", desc: "Hobbies, family, friends", type: "peace" }
+      ]
+    }
+  ],
+  week2: [
+    {
+      day: 8,
+      title: "React Fundamentals",
+      skills: ["React", "Components", "Hooks", "Bootstrap"],
+      schedule: [
+        { time: "5:30 AM", task: "Morning exercise", desc: "Light workout", type: "peace" },
+        { time: "6:00 AM", task: "DSA - BST", desc: "Binary Search Tree operations", type: "dsa" },
+        { time: "8:30 AM", task: "React Basics", desc: "Components, JSX, props, state", type: "primary" },
+        { time: "11:15 AM", task: "React Hooks", desc: "useState, useEffect", type: "primary" },
+        { time: "2:00 PM", task: "Project: React App", desc: "Counter app, fetch data from API", type: "project" },
+        { time: "4:30 PM", task: "CSS Layout", desc: "Flexbox, Grid, responsive design", type: "primary" },
+        { time: "6:30 PM", task: "Bootstrap", desc: "Grid system, components", type: "primary" },
+        { time: "8:30 PM", task: "Communication", desc: "Elevator pitch practice", type: "secondary" }
+      ]
+    },
+    {
+      day: 9,
+      title: "React Router & Forms",
+      skills: ["React Router", "Forms", "Tailwind CSS"],
+      schedule: [
+        { time: "5:30 AM", task: "Hobby time", desc: "Music, reading", type: "peace" },
+        { time: "6:00 AM", task: "DSA - Hash Maps", desc: "Dictionary problems", type: "dsa" },
+        { time: "8:30 AM", task: "React Router", desc: "Navigation, params", type: "primary" },
+        { time: "11:15 AM", task: "React Forms", desc: "Controlled components", type: "primary" },
+        { time: "2:00 PM", task: "Project: Multi-page App", desc: "React app with routing", type: "project" },
+        { time: "4:30 PM", task: "Tailwind CSS", desc: "Setup, utility classes, responsive", type: "primary" },
+        { time: "6:30 PM", task: "Django Models", desc: "Models, migrations, admin panel", type: "primary" },
+        { time: "8:30 PM", task: "Aptitude", desc: "Data interpretation, graphs", type: "secondary" }
+      ]
+    },
+    {
+      day: 10,
+      title: "State Management & Django",
+      skills: ["Redux/Context", "Django Views", "Flask"],
+      schedule: [
+        { time: "5:30 AM", task: "Reading & journaling", desc: "Personal development", type: "peace" },
+        { time: "6:00 AM", task: "DSA - Recursion", desc: "Factorial, fibonacci, tower of hanoi", type: "dsa" },
+        { time: "8:30 AM", task: "React State", desc: "Context API / Redux basics", type: "primary" },
+        { time: "11:15 AM", task: "Django Views", desc: "Views, templates, URL routing", type: "primary" },
+        { time: "2:00 PM", task: "Project: Blog Backend", desc: "Blog app with Django", type: "project" },
+        { time: "4:30 PM", task: "Django Forms", desc: "Forms, validation, CRUD", type: "primary" },
+        { time: "6:30 PM", task: "Flask Intro", desc: "Setup, routing, templates", type: "primary" },
+        { time: "8:30 PM", task: "GK", desc: "Economy, geography, history", type: "secondary" }
+      ]
+    },
+    {
+      day: 11,
+      title: "Full Stack Integration",
+      skills: ["Django REST", "Authentication", "CORS"],
+      schedule: [
+        { time: "5:30 AM", task: "Walk & meditation", desc: "Morning mindfulness", type: "peace" },
+        { time: "6:00 AM", task: "DSA - Dynamic Programming", desc: "Basic DP problems", type: "dsa" },
+        { time: "8:30 AM", task: "Django REST", desc: "Serializers, API views", type: "primary" },
+        { time: "11:15 AM", task: "Node.js + Mongo", desc: "Connecting MongoDB, CRUD APIs", type: "primary" },
+        { time: "2:00 PM", task: "Project: Full Stack", desc: "Connect React to Django API", type: "project" },
+        { time: "4:30 PM", task: "Authentication", desc: "JWT, sessions, cookies", type: "primary" },
+        { time: "6:30 PM", task: "API Security", desc: "CORS, security basics", type: "primary" },
+        { time: "8:30 PM", task: "Communication", desc: "Tell me about yourself practice", type: "secondary" }
+      ]
+    },
+    {
+      day: 12,
+      title: "Cloud & DevOps",
+      skills: ["AWS", "Docker", "CI/CD", "Git Advanced"],
+      schedule: [
+        { time: "5:30 AM", task: "Sports/exercise", desc: "Active movement", type: "peace" },
+        { time: "6:00 AM", task: "DSA - Graphs", desc: "BFS, DFS", type: "dsa" },
+        { time: "8:30 AM", task: "AWS Basics", desc: "EC2, S3, IAM", type: "primary" },
+        { time: "11:15 AM", task: "Docker", desc: "Containers, images, Dockerfile", type: "primary" },
+        { time: "2:00 PM", task: "Project: Deploy React", desc: "Deploy app on AWS S3", type: "project" },
+        { time: "4:30 PM", task: "Git Advanced", desc: "Rebase, cherry-pick, stash", type: "primary" },
+        { time: "6:30 PM", task: "CI/CD", desc: "GitHub Actions intro", type: "primary" },
+        { time: "8:30 PM", task: "Math", desc: "Linear algebra basics", type: "secondary" }
+      ]
+    },
+    {
+      day: 13,
+      title: "AI/ML Foundations",
+      skills: ["NumPy", "AI Basics", "GenAI", "Pandas"],
+      schedule: [
+        { time: "5:30 AM", task: "Meditation & creativity", desc: "Mindful creation", type: "peace" },
+        { time: "6:00 AM", task: "DSA - Greedy", desc: "Greedy algorithms", type: "dsa" },
+        { time: "8:30 AM", task: "NumPy", desc: "Arrays, operations, broadcasting", type: "primary" },
+        { time: "11:15 AM", task: "Pandas Basics", desc: "For data-heavy roles", type: "primary" },
+        { time: "2:00 PM", task: "Project: Data Analysis", desc: "Mini data project", type: "project" },
+        { time: "4:30 PM", task: "AI Basics", desc: "ML concepts, supervised vs unsupervised", type: "primary" },
+        { time: "6:30 PM", task: "GenAI", desc: "ChatGPT API, prompt engineering", type: "primary" },
+        { time: "8:30 PM", task: "Aptitude", desc: "Coding MCQs, technical quiz", type: "secondary" }
+      ]
+    },
+    {
+      day: 14,
+      title: "Week 2 Revision",
+      skills: ["Revision", "Portfolio", "Mock Interview"],
+      schedule: [
+        { time: "5:30 AM", task: "Rest & relaxation", desc: "Good sleep", type: "peace" },
+        { time: "6:00 AM", task: "DSA - Mixed", desc: "All topics review", type: "dsa" },
+        { time: "8:30 AM", task: "React Revision", desc: "Review React, Django, Node.js", type: "primary" },
+        { time: "11:15 AM", task: "Database Revision", desc: "SQL, MongoDB, APIs", type: "primary" },
+        { time: "2:00 PM", task: "Plan Capstone", desc: "Full stack app idea planning", type: "project" },
+        { time: "6:30 PM", task: "Portfolio Update", desc: "Update website", type: "primary" },
+        { time: "8:30 PM", task: "Mock Interview", desc: "Technical - record and review", type: "secondary" },
+        { time: "Evening", task: "REST EVENING", desc: "Socializing, hobbies", type: "peace" }
+      ]
+    }
+  ],
+  week3: [
+    {
+      day: 15,
+      title: "Capstone Project Day 1",
+      skills: ["Full Stack", "React", "Node/Django", "Auth"],
+      schedule: [
+        { time: "5:30 AM", task: "Morning prep", desc: "Ready for build mode", type: "peace" },
+        { time: "6:00 AM", task: "DSA - Company Problems", desc: "Google, Amazon patterns", type: "dsa" },
+        { time: "8:30 AM", task: "Capstone Build", desc: "Frontend setup & structure", type: "project" },
+        { time: "2:00 PM", task: "Capstone Build", desc: "Backend API development", type: "project" },
+        { time: "4:30 PM", task: "Interview Prep", desc: "React, Node, Python, SQL questions", type: "primary" },
+        { time: "6:30 PM", task: "System Design", desc: "Scalability, database basics", type: "primary" },
+        { time: "8:30 PM", task: "Behavioral Prep", desc: "Common behavioral questions", type: "secondary" }
+      ]
+    },
+    {
+      day: 16,
+      title: "Capstone Project Day 2",
+      skills: ["Database", "Integration", "Testing"],
+      schedule: [
+        { time: "5:30 AM", task: "Exercise", desc: "Stay energized", type: "peace" },
+        { time: "6:00 AM", task: "DSA - Hard Problems", desc: "Advanced problem solving", type: "dsa" },
+        { time: "8:30 AM", task: "Capstone Build", desc: "Database integration", type: "project" },
+        { time: "2:00 PM", task: "Capstone Build", desc: "Feature development & auth", type: "project" },
+        { time: "4:30 PM", task: "Interview Prep", desc: "Technical deep dives", type: "primary" },
+        { time: "6:30 PM", task: "System Design", desc: "Common patterns", type: "primary" },
+        { time: "8:30 PM", task: "Behavioral Prep", desc: "STAR method practice", type: "secondary" }
+      ]
+    },
+    {
+      day: 17,
+      title: "Capstone Project Day 3",
+      skills: ["Frontend Polish", "Testing", "Documentation"],
+      schedule: [
+        { time: "5:30 AM", task: "Adequate rest", desc: "Sleep well, focus better", type: "peace" },
+        { time: "6:00 AM", task: "DSA - Final Practice", desc: "Top interview problems", type: "dsa" },
+        { time: "8:30 AM", task: "Capstone Build", desc: "Frontend polish & styling", type: "project" },
+        { time: "2:00 PM", task: "Capstone Build", desc: "Testing & bug fixes", type: "project" },
+        { time: "4:30 PM", task: "Interview Prep", desc: "Project explanation practice", type: "primary" },
+        { time: "6:30 PM", task: "Documentation", desc: "README, code comments", type: "primary" },
+        { time: "8:30 PM", task: "Behavioral Prep", desc: "Why this company questions", type: "secondary" }
+      ]
+    },
+    {
+      day: 18,
+      title: "Testing & Deployment",
+      skills: ["Deployment", "AWS", "Resume", "Portfolio"],
+      schedule: [
+        { time: "5:30 AM", task: "Light activity", desc: "Relaxed morning", type: "peace" },
+        { time: "6:00 AM", task: "DSA - Final Practice", desc: "Timed problems", type: "dsa" },
+        { time: "8:30 AM", task: "Testing", desc: "Full project testing", type: "project" },
+        { time: "2:00 PM", task: "Deployment", desc: "Deploy frontend (Vercel) + backend (Render)", type: "project" },
+        { time: "4:30 PM", task: "AWS Deploy", desc: "Optional advanced deployment", type: "primary" },
+        { time: "6:30 PM", task: "Resume Update", desc: "Add projects to resume", type: "primary" },
+        { time: "8:30 PM", task: "Cover Letter", desc: "Template creation", type: "secondary" }
+      ]
+    },
+    {
+      day: 19,
+      title: "Mock Interviews",
+      skills: ["Mock Technical", "Mock HR", "Company Research"],
+      schedule: [
+        { time: "5:30 AM", task: "Self-care", desc: "Confidence building", type: "peace" },
+        { time: "6:00 AM", task: "DSA - Timed Contest", desc: "LeetCode/HackerRank", type: "dsa" },
+        { time: "8:30 AM", task: "Technical Mock", desc: "With friend/online platform", type: "primary" },
+        { time: "11:15 AM", task: "HR Mock", desc: "Behavioral interview", type: "primary" },
+        { time: "2:00 PM", task: "Review Answers", desc: "Improve responses", type: "primary" },
+        { time: "4:30 PM", task: "Company Research", desc: "Top 20 companies applying to", type: "primary" },
+        { time: "6:30 PM", task: "Interview Questions", desc: "Questions to ask interviewer", type: "primary" },
+        { time: "8:30 PM", task: "Excel", desc: "Formulas, pivot tables if needed", type: "secondary" }
+      ]
+    },
+    {
+      day: 20,
+      title: "Final Revision",
+      skills: ["DSA", "Concepts", "SQL", "Communication"],
+      schedule: [
+        { time: "5:30 AM", task: "Good sleep prep", desc: "Relaxation before rest", type: "peace" },
+        { time: "6:00 AM", task: "DSA - Top 50", desc: "Most common interview problems", type: "dsa" },
+        { time: "8:30 AM", task: "Flashcard Revision", desc: "All concepts review", type: "primary" },
+        { time: "11:15 AM", task: "SQL Practice", desc: "30 queries", type: "primary" },
+        { time: "2:00 PM", task: "JS/Python Review", desc: "Tricky concepts", type: "primary" },
+        { time: "4:30 PM", task: "React/Django", desc: "Key concepts, gotchas", type: "primary" },
+        { time: "6:30 PM", task: "Communication", desc: "Answer delivery practice", type: "primary" },
+        { time: "8:30 PM", task: "Aptitude", desc: "Final practice test", type: "secondary" }
+      ]
+    },
+    {
+      day: 21,
+      title: "Confidence Day",
+      skills: ["Mental Prep", "Portfolio Polish", "Rest"],
+      schedule: [
+        { time: "Morning", task: "Light revision", desc: "No new topics", type: "primary" },
+        { time: "Afternoon", task: "Portfolio Check", desc: "Final LinkedIn update", type: "primary" },
+        { time: "Evening", task: "Relaxation", desc: "Visualization, positive affirmation", type: "peace" },
+        { time: "Night", task: "Early Sleep", desc: "Interview-ready rest", type: "peace" }
+      ]
+    }
+  ]
+};
+
+const PROGRESS_STORAGE_KEY = 'timetable.learningProgress.v1';
+const ACTIVE_WEEK_STORAGE_KEY = 'timetable.activeWeek.v1';
+
+let completedDays = new Set();
+let activeWeek = 1;
+
+function loadProgress() {
+  try {
+    const savedProgress = localStorage.getItem(PROGRESS_STORAGE_KEY);
+    if (savedProgress) {
+      const parsedProgress = JSON.parse(savedProgress);
+      if (Array.isArray(parsedProgress)) {
+        completedDays = new Set(parsedProgress);
+      }
+    }
+
+    const savedWeek = Number(localStorage.getItem(ACTIVE_WEEK_STORAGE_KEY));
+    if ([1, 2, 3].includes(savedWeek)) {
+      activeWeek = savedWeek;
+    }
+  } catch (error) {
+    console.warn('Could not load saved progress from localStorage.', error);
+  }
+
+  updateStats();
+}
+
+function saveProgress() {
+  try {
+    localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify([...completedDays]));
+  } catch (error) {
+    console.warn('Could not save progress to localStorage.', error);
+  }
+}
+
+function saveActiveWeek() {
+  try {
+    localStorage.setItem(ACTIVE_WEEK_STORAGE_KEY, String(activeWeek));
+  } catch (error) {
+    console.warn('Could not save active week to localStorage.', error);
+  }
+}
+
+function updateStats() {
+  const total = 21;
+  const completed = completedDays.size;
+  const percentage = Math.round((completed / total) * 100);
+  
+  document.getElementById('progressFill').style.width = percentage + '%';
+  document.getElementById('progressText').textContent = `${completed} of ${total} days completed`;
+  document.getElementById('daysCompleted').textContent = completed;
+  
+  const uniqueSkills = new Set();
+  for (let week in scheduleData) {
+    scheduleData[week].forEach(day => {
+      if (completedDays.has(day.day)) {
+        day.skills.forEach(skill => uniqueSkills.add(skill));
+      }
+    });
+  }
+  document.getElementById('skillsCovered').textContent = uniqueSkills.size;
+  document.getElementById('hoursLearning').textContent = completed * 10;
+}
+
+function renderWeek(weekNum) {
+  const weekKey = 'week' + weekNum;
+  const container = document.getElementById(weekKey);
+  const days = scheduleData[weekKey];
+  
+  container.innerHTML = days.map(day => {
+    const isCompleted = completedDays.has(day.day);
+    return `
+      <div class="day-card ${isCompleted ? 'completed' : ''}" onclick="showSchedule(${day.day})">
+        <div class="day-header">
+          <div class="day-title">Day ${day.day}</div>
+          <div class="day-badge">${isCompleted ? '&#10003; Done' : 'Pending'}</div>
+        </div>
+        <div class="day-subtitle">${day.title}</div>
+        <div class="skills-list">
+          ${day.skills.map(skill => {
+            let className = 'skill-tag';
+            if (['Python', 'JavaScript', 'React', 'Django', 'Node.js'].includes(skill)) className += ' primary';
+            else if (skill.includes('DSA') || skill === 'Arrays' || skill === 'Strings') className += ' dsa';
+            else if (skill.includes('Project')) className += ' project';
+            return `<span class="${className}">${skill}</span>`;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function showWeek(weekNum) {
+  activeWeek = weekNum;
+  saveActiveWeek();
+
+  document.querySelectorAll('.week-btn').forEach((btn, i) => {
+    btn.classList.toggle('active', i + 1 === weekNum);
+  });
+  
+  for (let i = 1; i <= 3; i++) {
+    document.getElementById('week' + i).style.display = i === weekNum ? 'grid' : 'none';
+  }
+}
+
+function showSchedule(dayNum) {
+  let dayData = null;
+  for (let week in scheduleData) {
+    const found = scheduleData[week].find(d => d.day === dayNum);
+    if (found) {
+      dayData = found;
+      break;
+    }
+  }
+  
+  if (!dayData) return;
+  
+  const isCompleted = completedDays.has(dayNum);
+  
+  const scheduleView = document.getElementById('scheduleView');
+  scheduleView.innerHTML = `
+    <button class="back-btn" onclick="hideSchedule()">&larr; Back to overview</button>
+    <div class="schedule-header">Day ${dayData.day}: ${dayData.title}</div>
+    
+    <div class="timeline">
+      ${dayData.schedule.map(item => `
+        <div class="timeline-item">
+          <div class="timeline-time">${item.time}</div>
+          <div class="timeline-content">${item.task}</div>
+          <div class="timeline-description">${item.desc}</div>
+        </div>
+      `).join('')}
+    </div>
+    
+    <button class="mark-complete-btn ${isCompleted ? 'completed' : ''}" 
+            onclick="toggleComplete(${dayNum})" 
+            ${isCompleted ? 'disabled' : ''}>
+      ${isCompleted ? '&#10003; Completed' : 'Mark as Complete'}
+    </button>
+  `;
+  
+  document.getElementById('mainView').style.display = 'none';
+  scheduleView.classList.add('active');
+}
+
+function hideSchedule() {
+  document.getElementById('scheduleView').classList.remove('active');
+  document.getElementById('mainView').style.display = 'block';
+}
+
+function toggleComplete(dayNum) {
+  if (completedDays.has(dayNum)) {
+    completedDays.delete(dayNum);
+  } else {
+    completedDays.add(dayNum);
+  }
+  saveProgress();
+  updateStats();
+  
+  for (let i = 1; i <= 3; i++) {
+    renderWeek(i);
+  }
+  
+  showSchedule(dayNum);
+}
+
+loadProgress();
+renderWeek(1);
+renderWeek(2);
+renderWeek(3);
+showWeek(activeWeek);
+</script>
+
